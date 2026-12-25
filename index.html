@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10110f">
+  <meta name="description" content="MTAK 物件图鉴。漫游作品影像，查看发售档案、收藏喜欢的作品，按色彩发现相关作品。">
+  <meta name="referrer" content="no-referrer">
+  <title>MTAK 物件图鉴</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <style>
+    #mtak-prelude{display:none}
+    html[data-entrance=pending],html[data-load-state=BOOT]{background:#010202}
+    html[data-entrance=pending] body>:not(#mtak-prelude){visibility:hidden}
+    html[data-load-state] #mtak-prelude{
+      position:fixed;inset:0;margin:0;display:grid;place-items:center;z-index:2147483000;
+      overflow:hidden;background:radial-gradient(ellipse 68% 79% at 50% 69%,#08100d 0%,#050908 42%,#020303 72%,#010202 100%);
+      pointer-events:none;user-select:none;touch-action:none
+    }
+    #mtak-prelude::before{
+      content:"";position:absolute;inset:0;background:var(--dark) no-repeat 50% var(--y,46%);
+      background-size:var(--gate,cover)
+    }
+    #mtak-prelude span{position:relative;display:block;width:7vw;color:#dedbd2;animation:mtak-in .8s cubic-bezier(.36,0,.41,1) both}
+    #mtak-prelude svg{fill:currentColor;stroke:none;display:block;width:100%;height:auto;animation:mtak-air 4.8s ease-in-out .8s infinite}
+    @media (orientation:portrait){#mtak-prelude span{width:14vw}}
+    @keyframes mtak-in{from{opacity:0}to{opacity:.63}}
+    @keyframes mtak-air{0%,100%{opacity:1}50%{opacity:.951}}
+    #mtak-prelude::after{
+      position:absolute;bottom:max(9%,env(safe-area-inset-bottom));color:#c5c9bf;
+      font:400 14px/1.6 system-ui,sans-serif;letter-spacing:.14em;
+      opacity:0;animation:mtak-wait .6s ease 7s forwards
+    }
+    html[data-load-state=PRELOADING] #mtak-prelude::after{content:"正在加载开场"}
+    html[data-entrance=ready][data-load-state=PRELOADING] #mtak-prelude::after{content:"正在加载开场 · 点击跳过"}
+    #mtak-prelude[data-retry]::after{display:none}
+    #mtak-prelude button{
+      position:absolute;bottom:9%;color:#dedbd2;font:400 15px/1.5 system-ui,sans-serif;
+      padding:12px 20px;letter-spacing:.12em;pointer-events:auto;cursor:pointer;
+      border:0;background:transparent;text-decoration:underline;text-underline-offset:6px
+    }
+    @keyframes mtak-wait{to{opacity:.74}}
+    @media (prefers-reduced-motion:reduce){#mtak-prelude svg{animation:none}}
+    html:not([data-entrance]) body:not([data-styled]){visibility:hidden}
+  </style>
+  <script>
+    try {
+      var preference=localStorage.getItem('mtak-appearance');
+      if(preference==='light'||(preference==='system'&&matchMedia('(prefers-color-scheme:light)').matches))
+        document.documentElement.dataset.theme='day';
+    } catch {}
+    // Reserve the entrance before the navigation paints. Deep links stay direct.
+    {
+      const url = new URL(location.href);
+      let entered = false;
+      try { entered = sessionStorage.getItem('mtak-pages:entered:cg') === '1'; } catch {}
+      const back = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+      if (!back && (!url.hash || url.hash === '#hall') && !url.searchParams.has('work') &&
+          !url.searchParams.has('collection') && (!entered || url.searchParams.get('intro') === '1')) {
+        document.documentElement.dataset.entrance='pending';
+        document.documentElement.dataset.loadState='BOOT';
+        performance.mark?.('mtak:BOOT');
+        // A tap while the catalogue itself is in flight counts as a skip.
+        const bypass = e => {
+          if (document.documentElement.dataset.entrance !== 'pending') return;
+          if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+          if (e.type === 'pointerdown' && e.button !== 0) return;
+          document.documentElement.dataset.skipIntro = '1';
+        };
+        window.addEventListener('pointerdown', bypass, { once:true, capture:true });
+        window.addEventListener('keydown', bypass, { once:true, capture:true });
+        // Fetch the public catalogue in parallel with the module graph.
+        window.mtakOpening = fetch('./media/catalogue.json', {
+          credentials:'same-origin', cache:'no-store', headers:{Accept:'application/json'}, priority:'high'
+        }).catch(() => null);
+        const app = document.createElement('link');
+        app.rel = 'modulepreload';
+        app.href = './app.js';
+        document.head.append(app);
+      }
+    }
+  </script>
+  <link rel="preload" as="font" href="./noto-archive.woff2" type="font/woff2" crossorigin>
+  <script>
+    // Dynamic links keep the first ink independent of fonts, photos and all application CSS.
+    window.mtakStyles=Promise.all(["styles"].map(name=>new Promise(resolve=>{
+      const link=document.createElement('link');
+      link.rel='stylesheet';link.href='./'+name+'.css';
+      link.onload=link.onerror=resolve;document.head.append(link);
+    })));
+  </script>
+  <noscript><style>body{visibility:visible!important}.boot{display:none}</style></noscript>
+</head>
+<body>
+  <div id="mtak-prelude" aria-hidden="true"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="3.75 2.65 73.12 22.85" fill="currentColor">
+  <path d="M3.8 25.45V3.08h5.87l2.72 12.14 2.43-12.14h6.06v22.37h-3.9V10.12l-2.97 15.33h-3.58L7.52 9.34v16.11z"/>
+  <path d="M22.84 3.08h14.24v5.69h-4.72v16.68h-4.64V8.77h-4.88z"/>
+  <path fill-rule="evenodd" d="m36.41 25.45 5.76-22.37h4.99l5.75 22.37H48.2l-.93-3.57h-5.42l-.85 3.57zm6.6-8.56h3.32l-1.78-7.44z"/>
+  <path d="M54.53 25.45V3.08h4.69v8.03l4.99-8.03h6.02l-5.52 8.81 5.87 13.56h-5.53L61.4 16.4l-2.18 3.59v5.46z"/>
+  <g transform="translate(74.75 4.85)">
+    <path fill-rule="evenodd" d="M0-2.12a2.12 2.12 0 1 0 0 4.24 2.12 2.12 0 1 0 0-4.24zm0 .4a1.72 1.72 0 1 1 0 3.44 1.72 1.72 0 1 1 0-3.44z"/>
+    <path fill-rule="evenodd" d="M-.72-1.08h.84c.52 0 .8.25.8.66 0 .31-.15.53-.44.63l.52.88H.5L.03.26h-.32v.83h-.43zm.43.36v.62h.37c.25 0 .4-.1.4-.32 0-.2-.14-.3-.39-.3z"/>
+  </g>
+</svg>
+</span></div>
+  <script>
+    {
+      const page=document.documentElement, veil=document.getElementById('mtak-prelude');
+      window.mtakStyles.then(()=>document.body.dataset.styled='1');
+      if(page.dataset.entrance==='pending'){
+        page.dataset.loadState='PRELOADING';
+        performance.mark?.('mtak:PRELOADING');
+        // Lossless extracts of frame one. No external requests or product placeholders.
+        const gates=['UklGRgoUAABXRUJQVlA4TP0TAAAvv8g/AY+goG0bpgl/zrsgJkBAUCKZ/zpQUSNqNJERNeIFhBg827YlSZIkSSYmfS/y/9+LAgD3tQCIyoc5ov++bdu22tq2rVg+QEUgm9zHpQQqSHIP/3vxpfAf/sN/+A//4T/8h//wH/7Df/gP/+E//If/8B/+w3/4D//hP/yH//Af/sN/+A//4T/8h//wH/7Df/gP/+E//If/8B/+w3//6fT/7Sn8h//wH/7Df/gP/+G/l+u8HcfCf/gP/+E//If/8B/+eznJ2+1R+A//4T/8h//wH/7Dfy+XeLtdC//hP/yH//Af/sN/+O/lBG+Pg8J/+A//4T/8h//wH/7777i341Tv0q/+5iz8h//wH/675137ya8P/If/8B+qeh7noHftqPn9kmcf+zGXD//hP/yH/86qcT6ot491+fXlf7/gP/yH/9DT/Z6D+q7+PvLPSXH2Sz/n7uE//If/8N/ZM58T+tDXdT/0aT+t94H/8B/+Q0v3Zy7aJ/PHzfz7HtP1bb+d6tqP833avy76fN2H8B/+w3/472yYzw959r1+fF7vz3476dTxOrDPjePtgv/wH/4jVQfSObovWPPHM7/rI/Nz/NQfj+NcT2b77ZhP3/Y5Ke7rAv/hP/yH/+4ddsc3++0Qbzv63c52/eazH/PoS98H/sN/+I8sPVDkdT/J7Y5fdvzsh/fD0m9H3XbWb9c8X2f67eivb12fdtulf+ddhf/wH/7Dfz3l73iuO17r+lrfTnG3+7wPl7pa34767ex/u87vB/996/nve5zL7LcL/sN/+A9Fnafcs4/y6OOaNz4s1z/6k5XueQj7GJaur/ntaN+Xvt/57eW/D/s84bdvfZ/zOX+9b90cwb7lLPyH//Af/uuZ8e/9+H3lmZf028VPXrKjy3H++7LPBfH61s8B9NM3/sN/+A897Xcu2nfzv68F60JzXxP5qH013p9+Xyf6XGaXD8c/J3mt4249R4376POcPfyH//Af8Too9OtCszuO6ue59VEer5P1vnXs84ddn7qfW39zJtf7wH/4D/+hpvs3J80fx/THN/v5eY3mvvycJ5Zd/rJft5uf/LWeh+LP2etLrsJ/+A//4b8mMKtzw1/umu9/vi8/c+x0uSSPOXv4D//hP5S3/7nH77rKxnnqfLHfLgvPw13Zn29VPnP2+nNeVfgP/+E//Fej8zc3T59/xv3q+7Hvy25uXT5z9vAf/sN/6G4/c0+C11V5Oys/eczNG/fvd66eLs/o++7z54AB/+E//If/ijKs88rv9vU/V2/eet92fdr3gf/wH/5DbfubgxJy25TdfTyPc5/P/T4K/sN/+A//PQPp7uO5Pr/46Xt9jp9dX/gP/+E/tHSectS7dOr97V7jfOS/Dzu6nIT/8B/+w3+5G//+itvHdT7dfc7PnLr5XOP39zL+w3/4D83t5+fA8u32r8S+ryTaWvgP/+E/hLSPnwPL5wD9utjs5oDqnwf+w3/4D6W9tb0W5tY9jmo8RzP+utvwH/7Df/ivJvrPeWWcvp4HeWlenDmf+A//4T+UtX+5yt96r8a/n/L4HHD3wcftrz7O29PlsnE/+f3d5cd/+A//oT+78/9ZP0+qOPc163nA/z+H2d0X9/H5VuXRB/7Df/gP+fn5+fowrHF/+5d7zn3Osmf3PSIRv4/1uXr4D//hP6Q3/rnQ9TXP3/va7/lF/77/Gx8X4vY17gP/4T/8h/iuP0f685zyn5PuP/t8H891j5L/Ot3wH/7Df2hM9/MxzjfXfp9b8vrcX17zjP++7Obq2feB//Af/kNL9eSafOYmzf/863JRv3PQ/Ziz8l832zj/6PJWHddhCP/hP/yHnvz+fNi9D/2ek/JfN5uu7/U+8R/+w39oqE/vQ5xAfSzXeTmvqc/mNX4eAfpyV+cnZ+W3brb146T+vp3jP/yH/xBYHnOTnr/irKvN7rik73O9D/yH//AfEvM71053/lLn5DynPre36s9V/V53m/18O/u8hP/wH/5DY7rXty4X6da19vzR93W36fKSn+eJ//Af/kNjfq5jc93z8PYzt5yPnPa+fTV/nNMfJ3U5Cf/hP/yHxnSvu+tcJX1eGueo57L544TfvuaPe+P8o5/ziv/wH/5DQ/38HorYvzl5n49n1TE3r858td5HvHWz4T/8h/+QmX5dbPN56blufW6q3brb7I3zEv7Df/gPoen6OJ+56Gt51Z/zrtq/uXv9+F6PwH/4D/8hpvHrRjdX77nvetyx68vuez9iPefY94H/8B/+Q1/r9zlr/Lpan3vUf/XmoC/tqk/L1d+5ef25rs52+cZPnsJ/+A//Ia/1+Ua66+h8Xxrvn+v+HOekc2b9+LSeh3RzYPX5Cv/hP/yHvPysi63fOSn/3PNl+2o8Z69/uaofj5Lf934n/sN/+A9h6dbFds71be7e+WC3bjb9Otn0fdqdXxX+w3/4D1X5+T6huT7K/uegr/Lyn5O+tacC5ShZ5XtdhvZjrt7653ghXh/4D//hP6S1npPuX3Fy1LiP8XlW7b/x8U03V0+/rjb/feE//If/kJS/f892yPd6CPU7F/Un9/wYVr65y49xf3nfB66+zs2zO57Zr4PN/j/nwX/4D/8hLV0+eh5Yz1fngv35uvlZJxv+w3/4D029ymv9dae3v+dF9SVcJZx73Ff+uSr+dXqufx1tfV032zVH2ecA/If/8N/LQMLXc4xuf6/PH3puGV+n5/2U/7rZxn3gP/yH/9BPvO8ZzfU+7HNQfvqRgz4Nq57c8yP9qjeHxX/f/+3vdXWOe5/Mdf95D/7Df/gPAV23r74P3X6b7+scuF6v5nMn7hy9cyDuutrwH/7DfwjIXx+65/lhWLrPxcK+5aT8r2NQfjnjl3n1N2et/7zVf92F6p+bF++4v76ONvyH//Af4hlvJ399rfd5zUXz5ufkPYf4Pa+qfRbvuK/LZ/gP/+E/1JLwXD3zmn896d4XOf3JSf1aB1s9uWfsZzpVX67q53V3rm9uXn7raMN/+A//oSDdo8zvDzv9mpOX1zrYzoHvl6pLP6+7cx/Xzaafu4f/8B/+Qzt+5uzY91HXeVHVL9/r3uw/9+SbgxLKWfKyz1X5ztHb17l5/o7zuv+cB//hP/yHePzM2fHT1/X6OD8nXPfvuI861XudnetfN5vfvvAf/sN/aEe/Xee3Z5x1tOW/Lrb61bsutu/DyjeH/B6WQZ/haz0/rs/RqydXrb+Pi/cnV8X//ozAf/gP/yGf9b78r6Ntfm7ejSq9mn99JMZN7Zv147jfvvAf/sN/qKWu6yhk18f4ejj37zoJxb/vWfXlpIRyT3qVV84a3xeuunJUPvdZq5/3XUt/nL/mKL/z9/Af/sN/6Ee3f9Y/J5fPQ37uu/n+ife93KnvA//hP/yHduz3y/o8vH597qHy+1xy55uL4l2noN/tq3i5Kp8c1c/zqKp/nW3+5uDiP/yH/5CP/ffY+PPH9fV0Tvn7Xu70MwcX/+E//Id8/rG/lqse/bkPWvVweJ5T7az49+k8bo7y+3m93Nd1s9nlhvWchP/wH/5DP+v743nGz305z2N+3jgn7RN/37sRurl7+A//4T8kpO9j4byq0q946s9J+d3XrPg54s9y+e+z3usydB7Pq0q/fjZ9bsB/+A//IR8/c3mea6734TwP+/0+yxnPl12fi2eXG/Af/sN/CKUvn5vL/PX3PKnyu89ZAXNRepVfroq3rrZ4c/P68zlceF9O2X8Pd87nKD+5Av/hP/yHdtYfZX1/PXfEW1dbnnPzxp/DhX2h//d6EF1u0Pe53gf+w3/4D/H46WN8/jf79z7Iyec6COWXi/60p/LNVfbXVaje91lO39fJpvvPP+xzB/7Df/gPndS1brb5z8nCc4z9fdXK431WvB/8/t1N8Z8r8B/+w38I5jV8zf97K0if5HueVPlcF6HzIo91tMWfn3cO1s12Zdc3/sN/+A/F2G1P/Vwe/fdg5/OI/3W05Xlfzc/Butl0feM//If/UEr+62C75p863ic5+3SeVH3IRX/DV7xclec62uzm6NV7H837ft/M/eQU/If/8B+6uT5/+76u833Om+uj7Lf65ujVex/N+33fzP3kFPyH//AfklnfXnG/TxvWX5f7Jf/3OXF9OaneHJXffdZaz0v+c5S9+nJUPdbn3trfB3P8h//wH6JZ3352Oeu56cdy5TFHr271nDeVLoes94H/8B/+Qy51rKPtdVj7S5+j6rsvWv5zUr/n5uV/X7Xs30d/+7luNvscoZ+7h//wH/5DNOPn6aev55g631c5+/U++vOzbja/c/fwH/7Df+jlVV79WTdbvBzVn+smlI8A50mVfu3Hutn051G1L3Pz4qybzX7OLv7Df/gPudhtP399PQf0f91sdnlp34xziF2uWH8eur7wH/7Df0jF7nkE6mNY+8k+J9m/T3L8nTdVf3PU/bxuNv06HPEf/sN/yCWPvp4D7ud1s+lzEP7Df/gPtei2Q7x1s52j6yb0U1b13ket87RutnFeOg/rZtP3if/wH/5DLPPby/552/d1nlwfpR/O07rZxvfJ/Jysmw3/4T/8h1p020nfp6M+hpX/67If4v8dY+qHeu+TVn2fo8v4n5/LeN+r4/uzbjZ9TsF/+A//IRi7OTj++jqnzvfnZsFu3Wxx7M+62XR94j/8h/+Qi77P+e1k0PdyrX+uB/pzHlX1njeV3TraEhO+4uWkPs3Ni3ueVOdh3Wz+1+mI//Af/kMr/vr00/d8Ljon7N9Hf+dT/HWy7fO62eKv0xH/4T/8h1Ly/VwirX/+uevJSfXkqC/D6sd1FHKYq9KtenNSP+zHeVPF/3u3v56X8B/+w39IR3ddnD+4reeNPpw31T7Rz7X1m0PwH/7Df2jm1X3Vq67rKBSXn+soFCdH+c9V9eeieubk5XudnP3r73Vyjvc5uMR/+A//IRrd9tTP3emzeOtoy//vZMrzjy536PvAf/gP/6Gb8Xa0337r+yeeeLmqTtcclZ/r8Wqf/m4y9SMn9XudbPWvm80+d6zP1cN/+A//oZN8vycj5vurT3/n5vXn72Tt88E4H9jnDF3ewn/4D/+hGLvzqomznqb8r6tznddRKM8cdT1+BZ6jl271LyfVc55U+3idnHX5Rp+j9HN38R/+w38IZn372eWsfdCPv5v788exQNpR9x8/OUTfF/7Df/gPrSS2jrZh6c+bKm/xc1L8uXl5nVeVLl/tX456c1/z+XxevJzkz76vm209h+hyEv7Df/gP2fiZk2PH/jo7N9iw8mN/380PBHmdN/Zzbu3m7uI//If/UEt+c/X8ze0Zz9Pr/3lUXX+fJjZHz139DF/9ykXxzouqnpw0Vl9O6td9M9fP0cN/+A//oZ317aTvY5+Mf6/6X1dbPtfdOX6O6rf5nHRu2eUGfd/4D//hP+Rj18f8+VK9TVf+6jqvqnrm6K0fH/uYo97Sqe+yinsftOKdF9V+zs3zN1dvPYfgP/yH/5BKPetqm89L4xxVh/1aV9v36dpv4zl559Y4D9jlBl3OwH/4D/8hG3/3w1y3v8Z9rueqPuao/NfVZp+r7Obo6fr4WW7ln4PyyUUJf86506k+zsWz6xP/4T/8h2z021f/PPT9XO+nVl/1a11t4+Oufs7ec0a8uXj4D//hP6Sj68PP/tM9r/1aR9tVPXP01o+732XV31y07jzPyfM7V2+co+bzEv7Df/gP3ei3kz5P2c/Z66v462pLiLz8/93fbxA3db7Z5QJ9X/gP/+E/1FLPnL1xLtJdR+d6clQ/r7Nzvrkq3zl8/p63v/wzzkf6XJRvTtrX6+Ds/1H85CD8h//wH3KpY87eP0xXn8Wfo5egcuqXecXfjvqcdN7Z5QL8h//wH6Kp976a29mn6+w8vu7OcXJVgJzV/nodVvxcdH7ue1acHDWfq8ZzgfEf/sN/iGi8n/L53u3cr+vsnH+Oev645iP7Obf4D//hP/Tj9zr++vncdff9vKri5KsAOSp89SsHxc9F9Z0HVQI5qfyKNxdPP/cW/+E//IeAdPtD39e+if+9fuUwR6VTzw9+5ujhP/yH/1BKX9bN5uf51pOj8pFXjnI8Vy/9yi/35JOL4p0HVT72eZ1supyE//Af/kNHcefy6NfRtoGW6/nGz1w8/If/8B9qachcvWHZ32dzvXrOqyq/nJXvfTp3kLvKqX7loH6dF1X/3wd/+A//4T+kpJvbo+vjmnfmH+U8+DSsL+Hr+cJ+ji3+w3/4DzX56cN+jl7+79e//CVwXZ7Tq37knvi5KN+ctH/izb3Df/gP/yGm8evAri/7OXrzOamB0q2v8nouuT4K/sN/+A9VXfe7v9eT3XlT1ZGn1uWbsxJch1t7Kv8cdJ5ykf8chf/wH/5DVfOPou/L73VzPhc+LddzxPpxGP/hP/yHVvo+R8+gD1npH2VfclQd+aq/OUifi/qZk/pFdxy2mzuL//Af/kNT8/td15cfuuvurMtfDVRefXVf96/1vnRz9PAf/sN/aGX/1tm2nqvqfR/m9CtX9eu6QH9Kp/LLRfnmpP5YP47a5ShdXsJ/+A//ISv7OUG61+fGaVd9DV9v6dQ5NJ93/MyVxX/4D/8hLbs+dK8nPzmqvnW37Xfu6l/u2d9cNM4t9sdR+zl7+A//4T+E5W9u0Pzr+787/PSJ//Af/kNZ+vPOiXe/sde9L7c+llv7n4PqzUV9Efd4t56X8B/+w38oa/71YZezGqv8ej7wl3fmj5f4D//hP4S1/vry0/d6nor3vT5+f+Ws1/Krr3Pw/DyK/XxX/If/8B/SGr9O7PvO73N6WfC629pT9y+/xz38h//wHxl6AwA=','UklGRjwbAABXRUJQVlA4TDAbAAAvP8VvApegoG0bZjN/zrsgJkBAUCKZ/zpkoQZqGMRADbygBjIkBm0bSUr4w25n5h4CETEBWBEV93T3zI29+wk2LF2yfkRg0CkbRzdeUBG1gZ1jA9XJpLA2OQdnm+4In0HO8WDRgwXcoco9ErxwDxXwgfUESEoNFJBZCtUB46zK7MBu+ScFc5K+kwWeBECSJEmSJFPR1fbl/891UiRCAAQEIpYIiei/L0iSLEmSZIsYoD9Dxc3cuV/iWmxqav5BQZJssW2T+9+bAf5+6AMG97Mj+i9ZkuywbZofIBgxt3B4UD1Ccg5fjo9u9ujL9urhPw//4T/+M477B19++M/Df/iP/4zv+vdp/nv4D//xH/9d1Nzs18N/+I//+I+wLlhu2yP+4z/+4z/C+kK6bZ/4j//4j/8I6wvmtt3iP/7jP/4jrC+Q23EQ//Ef//EfYX1B3I6L+I//+I//COsL4HacxH/8x3/8x3+7xvES//Ef//EfYb3QbsdP/Md//Md/hvX9zOmndsV//PcLyVhPP3XwH/81r+9pTvft1+vNcf7jv18U+qyL//jvF5E+ffz++nrgP/775SAepQ/mzTP/8d9OT6/P8l63Vuxf/fn0eF7n/p35j/9+gRj9J7+OfJ9bp9+6+I//mtX3JKfxfo1/Xf37eFznunKc//hvR6ejrpj+fZ3/+G+n5pNP5+VVmGf9ddavG1dX3nFaV47zH//9goA7bvXrrnce+Y//dmL9rrMVvu68OnnXvyr2P5668f++x3Oe+I//fiHQ1dee54d4n+KrW0dd/Md/O62+19k/38fy/Td/FJ7vJfDt0xP86wa+L5Z98R//7bzyfRjPvF/m183/vYQ8f8f5J2/d/Md/O6ebDVr3K77+dtzr5D8OuDrw5/W6vxf8x3+/GOT7K29fPt5fcccBXxd/333u34H/+G9ndAvlC3x15L9OHcdB1z6AnpfX68tx/uO/HVjsE/i68l9nvePA+z0Cvu8h5OeV//jvl4PYJ9br6ff5G4nr4PPf6+8z4D/++4WgXl/7+Dr466qf62F8vnLjnpf3/Md/O59bKB/B1fE86CXU86DCdU2rfh6H6/werPt9nPmP/3Zksd/k1fUJodb9NK6Ht+55eL5HMO7v/B7wH//9kjDvC89w4f0236/zX896HfF5Wa+jzn0CuI8c5z/+24nN+8G83+F9sk7d+PmfY1/MO2+4Oub9nvAf/+1sbrYqL3cDH/OvE193vv/j5onmuy6wnFwfD/zHfz8ZwKSzb3/Bn9OEy/3AM69y7ufgP/77pWDen+r7Na5vnxdcrocCvxs6t3fxH//tuD7xMVrx+z8f+FwPeX39+XHwH//tdG72K8GH7RC/P19/X8B61rn8x3+/UMTHf90HeeuaPw7+47+m9X7l+guNcDkW+mTefOPvO2q/8z/zH/9t0ZblU19/nh/zfi+A//hvZ+LXvMr7wfr5wfXd5/nwPLp9nP/4b0tmn3j67ufJq5v/+K9pvU85LQA7xX+9Xet+zX/894uCz7ke8on9mv/4b6fip68/2y/+fYHCt65X/Md/v6DU3xcouLr5j/+a1fuU4/V8ej9yO/DXwX/894vAfuR24K2L//hvZ/QkR8/pOg+5HfL3Ff/x304o/rzx18HDfuZ2wNWV/zn5j/92RPl15O2TZ775lvfN1/n7/sdz+nxe8x//7Xzm3+d5dcWcD1/Oy2HB87nI3Uf8x387ofF9TZC7YdvFA8/6XM27z/iP/3Y4PDkKzhX4HA/z7jP+478dEG+Oh/PStz//Ppj3XF/ryAH+478dR/y+xtc1fi73G325HXL3Ff/x3w7iJlPz72++eZjPCefHkzM+jlxO8x//7SD6/Z17WK/rfPTtj4/zuvtO+I//dgq39rT+fp7vqz5PffvznuNr4n21zIv/+G9HwbMuV+eJ868ynr/z7iv+47+dTd37anqe/D13rv+Buv7bufiP/3YMY9+zD+tytX/3BTV3X/Ef/+0c+unD93tdrl6X5V8ff/6+4j/+2zH004e//jrm9/HgG76NkrtP+I//dhK6fDyvDr9yO7zKkx+5b69/n/Ef/+1A1vvu8/v8cXW9n47XM/PHwX/8txPJ7yP2K6fDazvqt2//+nnNf/y3I6l7H07fS+P32bxx8R//7Ujm32f+rNPVa/vqi/PrifPjue73hI//+G+nEY/Cl8vhvTX/cwE4f1+Pj4P/+K9J+eLj+e+f63wOp3749P7N6zzv1zy5H/iP/3YQOnI44H73ct4z8/6b37fPk/uB//hvxzG+j3hzOeT5cj8+vb/zOq/7fe6+X1eO8x//NT2+nA7vu/lR5t33/Md/Teo5ndO/T+ty9T6Y99s8n15PHf/xupb/+K/J5b2PeOp6z8W+yvs55z/+a0rPr09bf9bl6v2o2+dZp6vzec1//LfTwOd2eM/N99njPqfjOcF//Nfo1tvXwzj/cv77vE8f3m+fX/fj3DhyOc1//LfzwF+H1zkm/7kPnTcu/uO/HUns477My7z/8zzz5XQYHzf/8d9OI34/xev0fx2Az+mQGyf/8d9O4YlW6+sycI7mcdaf8zaXt4F8XsbFf/zX4PLeH3nzxM7ntT338K7rFf/xX5N6Ln04zNeX58ujT/vpw+908jvHw7j5fTvwH//tGPLPe96+OolHOeesf+7O5+38fTb8x3/Nav25nt8XjF+H//eM3lGud67/udzgP/7bCeD7gvHX6fXe1+1f71z/c7nBf/y3Y8irI/+cXs/X/uV4yN3n83KD//hvpzB/vnHX6fU9MH7/5e/z3Dj5j/+a2L/3Ofy/ty8/+vbz+1rm+cwt/uO/ncP8KPN9yN8L4/tYrv9cX/zHfzsFXC6HY8/nfZn7xd/r+srvu/k7r8J//NfQcH2/83353xOf65z5z/WVHw//8V9j+nfq26EfH/bT1/vJ7bDuv+N5zX/8t1OIz/+5pZ/cDrjv3fAf/+0QfFyHKz/pv68fcJ9Ol3fx38N/Ghn+d3Ps/dXHuv7zH/81rfm5rLNv35ectu92yp91X8Xfp9PxOn/+47/Gpbtv/7oCn9thXl0///Ffk9Ln409w6cvpUJ/99HH9+/okn9f8x38NL/98zud2uJ7gWbereXX9/Md/TS8+j+ujrPfp98e7/fIzt8O6+l/mP/5rWjz77uSc4WNuB/7jv8ZX53e10W++lpceX/cnt8M685r/+K9hrZ/v/NwO5xCfcjvwH/81sXX16ZD3u5uzHz7dv4/7ldshf45X/Md/jS4+L+t1zfcRX2/UW7cr/uO/ZvX3c5rvPp32Qz++/FFO9X29v1Hyn+O7+XnNf/zX+PJzOuw38euZf30+E/vFeM7kx8V//Neo1vs5ne6HT3/AVL9/vw8f17mvn6+T0/zHf41q3Z/T6bnFh319wn/81+ye6OV3ToePNpSX+9a/XLfzn79rvM6f//ivsY3nA1fHfG6H65Lx3JiXW/zHf03q7/TZwFuHf/DPy/yNXjyj+DqP87z12Gcu5+v4+Y//Gll8HnjqOgfsT46Heft48jnEf/zX0D457nTy77q9PtKFp4CP0+ktlF98rqfy5/qfz7G/08ct//HfPSfzo+DqOmeM50c/OkYZ35czbx8Q//Ff81nnOVvh6pi//vvnlNN652HWm/OB38f7Yjx3cn3e8h//Naj19e3wPK33B34UPxlfz/Ef/zWvv9/Xg5/E8zD7h855nPX27c+r6+c//mtu8fm5rrnOvp7jcfAf/zU4nc/piP55mvX68o9Q/L6Oz/GgL8dtYaY1Xpefzyn+47+mlnee5tfp/72C6+P3iet+jqf8x38NTue+LNU/T7M/8K3zlW99+/Ny6jjX+Y//Gsz99+2Q/z54f/Cs85VP5HM2V+fPf/zX0HzI6VCfgj5cTvVGidd3lQB66cntcL3v/TP/8V8jw63bVTzKcZ6/T/B9+z6Rr8M/zqnxHOM//mssz6lvh79bz68/p219H9YBzs/r57jtr28/N45cjvEf/zWX53VuV99b+Tr8/D4g/uO/Ztb3c7msf57mH7LFQ/3r+PIjt8N4TvMf/zUy/L7ce//gr+PLp779fH+2/Md/DW49p60On8ajd57mH+2p/3mcn8trfj7Pr/vnP/5rOPfxd3j3kqb30fi+8In8vp55ec9//NesnuAan0/9ffr10OvTv0Lp83E96zqg18d5/Gne+pb/+O8elvnjOZ7X77Hx/RCv66of5PtSvs6f//ivudzvc3qN6z+3A/88zfV89xdcOvv2Y/zp28f51Hj+8x//vSLS9SfUdcH6cfx3dx7+Jd+ncuPkP/5rWk/06p/YF/Tws5y+h+LJccuf38GX3A78OR74j/8a1+jn+PlZXwzT2id4fCpX989//NdU7q9vh3njqIe+eZrr57SN/TJGh4/j/N3fdbzi+c9zub5t+Y//mtf8cc2N6z0x78txHfsCj0/xH/81tPi4z9+nfX9y2tbPZftTrtbh83G/1vE/P6dDPtf4j/+aWHx8Y+J9GXWOGPM99EWfv/Nj+Tp+/uO/JnOf39OT+VH6z2lbn5/ypSvHQ//3dX/eZ9Z9Kl/Hz3/811yew/f05BxRL8fDev++D+Tv6738uPiP/xrM/Z7Tlf7nsJ4/p239eZr78HHceeFbzwG+vv3+cjzk9wnxH/81q7z5VfPqPGfgzwvvuv7337eft65X+X1C/Md/jSqvbzZvnz77n9P2Vyg+ftOJZ5T5+0DFN49zvfs61W9uh/Gc5j/+a1zrx3F+nubriL5zO/Af/zUtvpwO/ue0/bksPfDP46x/XVf7zO2Qq+vnP/5rVvk5Hc4RvDlu+6Cv3A75On7+479mNd8322duh/dQ9amfy/a3HNWbx9lP8uu/8RzkP/5rLvf7uZzOP5cj7yd/522en3P8x39NC3dc9fft49dpoD54nz5fzM9p/uO/phWPcr/B+RzjP/5rXrg+2ry6439+f3+5bT/SxZ/Tth/q3ed9vvy2vpDLPf7jv0bF00c7Mt+3fw4Z7+vpPnA+9/iP/5pW3vHCXadXv4zzNfOs00CBeZrlS8+6XhWATnoYz73x8fIf/91jsv668dfpdb7Qs65Xeffx1Aeuk3v8x3/3ZKz/Ob7W0evT8+jKafu7Pe0P/M/xHf/x3z0t8Sg+MOZ0uG4YXx+O7zviP/67pyWuI96npfvO32XpovF1HJCj86+Sy2n+4797VtaP2/0IuX1C/Md/TespXfWv28tvYl/Or1PPuq7uQ99+7vm8+I//Gld+bofrFZ3P+R3/8V/jyo2j/r6N0r8vSwX6NJ34fZyfdR/3NbfD+VznP/5rVMfzkhvXdYDPuR34j/8a1uc85vt2qIes+zQlnL/lhWf/cjvk9xHxH/81q9yrjOf9foN55xzGf/zXqOZ/T5/7JP4c7gf4fX3Cfx/3fcntMG8fEf/xX5PKzcv57NvH7esT35m3j4j/+K8xXec5mOL64nUbqOfTshC6TgN/5UnPOq762bc/noPjucd//Neg8vMxv0/3zi3j+4CHvPt46k9uh9y+If7jv+Z0fhzz/06XnwaGPxf70P3L9/F6+/rZH3LnQZvLaf7jv+aUr4sdP7eB99fYt+8v83KP//iv6ayrrj/Xt8P7KG/+Zt85n+O5On7+479GdTyPub4desL5uvx8HT//8V/D+py3fN8O76383A746/fyI7fDvH1E/Md/Deo6fTv0hnn7iPiP/5pT/u/n43n37fA9VL5PTyBTBZiWz337uXp+/uO/RnWc5/P6dnh/xT7tK7n1IP/xX8PKjWO8Twe/5m0el2N1f/r2/c3tkHuV8bp+/uO/xjT+c4/P53Oo9X37fI7Y59wOubp+/uO/prO+uv5+r9sr7e8tfL7157T9Bxd+FADp2ofcDrlX4T/+azD3cW5X5xj/czvk6/r5j/+a1H327fAeipZvuuDz6fo+ztu3398+ztezb/eOcy+X0/zHfw3qOn07nGPG3A4+k8s9/uO/BnN/3zt6nfM063tOm/TO06x3Huf96NvPn98V//Ffwzo/X+Pv43y9ove5h+Y//mtcuZzuD7l9Qudznf/4r1kdz9/7bn9yO/Af/zWq/N/p3cKh9Al6ctu+B3SPMv/cw/iP/5rV+fn5n3P6j139YP65h/Ef/zWr8/P072M8x89D377+dQ/jP/5rVsfz1ytyucd//Ndo1t+3Q5/U7R/ncq6On//4r0mNz0uvOK7Lz9Xx8x//NZkF9+0Qv/pA/vytxvOa//ivWZ2fr+N6/M9zHOgN8/YR8R//NZb76Dv0+4fvc6jzuR3JneM///Ffgxqfh/N5fb5vh34wvl7M7SviP/5rVMfzNO/cBvqhb4frnXsY//Ffkzqevz6Rr8vnP/5rWvk62uP3b+6Luv3c53aa63uE//ivQeXqao/r+Huibn88j+fV9fMf/zWZ9Z7bVR7ex+szntPz5T+nof2Tz+n9zT3Cf/zXpI7nr0fMq8vnP/5rNM/t73Z5P+dtrjdP8/7kdsjvI+I//msq9/d3u9wTztfl5+v4+Y//msz6+3Z4nn4NIgYuvpy2/fARyqfcDvP2EfEf/zWX++nboTfM20fEf/zXXO7v/+3GByRLzNAp35f7523Q+yA/cjuMr3P5j/+ayv3+v93YE3LrQf7jv4YVHMfwFc/bvEHQyy/q37f9+n36eN/jP/5rTMc/9/y6/jG3rZ+M+R3OMzjfi+vgP/5rOn+/rj/ft4P/5HNcr0/3gQ85HfB9/fzHf41qXt8O9wvk8hjX189//Neozs/ng3/f5nQ9L99D9du3rze3A//xX9Manz/cPt7rA3m+9/Af/mtWuXk8Pw7B8zbDlUbCn8sTnnyO95PTdn/69vG+x3/816hy47r/IPbj/Jwj/Md/jSqX4+u5HRokS8LRk9O2LvP3ab8fdPj4vFzkP/5rUPk6Wnxuhz4wLxf5j/8aVa5O9jlU34w5bmF84geE0On8gF+vq/Gc5D/+a1Dn5ymn/77964VcHX4uB/mP/5rMup/jK/bjMhT+c2//VaG+/cFGfuLWcQBPPZ+ux/p5z/dpH9ftKve9t+I//mte88/xcpt80rdfh1HnmVzu8R//NZv1n9u//ud4BN+3v27geaSN8r3+PM7vj2Dunb74j/+a1vGrPA+jCEhXf9TN7bAPHI+T//iveR2PI9e3g019+98KIVcNrdPqtHD7NKqf6/Yaz2n+479Gc/99O/TTt3+dML4e5D/+azL3k9Pre26vsrwVvo9TcJ27vv3cq+Tr/PmP/xpW/rm9GiTU9cJx7s2r6+c//mtU5+fxPp/bK38UADQGHvtMPv34NP91euF5n5YfuR3mvQr/8V+Dys3XjYHra6gChDqnnM+xeXX9/Md/jWreOObz2bZP/OcOQN++L/v05DPPcznNf/zXYO7re7uXl9+2bTaib3/M6eAz83KN//ivcX1yHNP1HMpneHLc6vVpPTlt9fbt683twH/817TmR1mvK/Zjv/v2/aL/dfrXmduB//ivoTyHc/vXk9tW5nPdBPTx2Hc+2c8nNDpf5HLsfK7zH/81l/vr48FX8vr29wf/cjvwH/81mfvr46E+evZ1ab0cD3p9/Ced5v25bk5bf3I75PcN8R//NZf76+PBZxL6+On13oj9OL8viP/4r1nl9dHi6uibetfxtdDHL0/87Ms6/efWufzHf42Lry6/+/bHus4h877Ff/zXyOaPI67uuvM46+jbJ85xmy4/fdq3vv28dRrgP/5rXvP+i6u7cUKdf+Z9jf/4r/ncT86v/44/+N63H6/rlS/4vk7/nzmWr/PnP/5raM+h+u/b14GuUeqvy5Wf63SV77u5un7+478GVuc5HuljXz/rm8dZt4//SNM+kOfjubzmP/5rYvPHc/25HWmQUPpyPJwz5v04l2v8x3+NLG8e57779uvneMhb7wH/mN+P+eMo+Tlt+8ztkMs1/uO/RpbXh9s4ocZ9fVIHfK6H80V+XxD/8V/jyvvn7Dea24FFQOr5uN7r8NqfdRrAX5cX//FfAxv9eZ756/baN2LfPC/gcjvwH/81r/y+/Kdl6fFxGbzruI4vPfcB9fuydOWyHfPZ+gHOxz77WOY//mtm8Sj7yrxvnieO85r/+K/p3EfO4+rQP48zD3XmcSbo26cT/7zMdedp9mudrnLrP/7jv0Zz33X+fcDXt6+LeJRzQZ7v5n8viP/4r6GNx319nub+ruMLt65Xen2ct476uWzr57Tth3mfws3bzH/818zmz8dzqPzf9TG94Nf1Xyej3/LUtZ/k9+XzH/81uLw6Yj+uf1+nDOjbLyd+n66X09YP8OtzxX/819jy+3Tjvv366OnbP8+M/rPu1/zHfw0urkt33z7ex3F9+/PX8VXPx/X6dP2ctv707ed9r+d8rvMf/zW0+fPE07ff9309BUInf/A1twP/8V9Dy+vDbXDeZjoRQK9+fNp38uv4zHH+479mFo9yP0Dsw7i+fv7jvyaG78t9GdTYvM00IsrxIFf76NPr/ovzMf7jv0aWV5dxhDqv5Pl0Lsf4j/+a2CfHlU7Poc5L3/4Hnfh8+vr0XrdXPo/5j/+aWDwK/nzN40ff/jnmOK/5j/8azf3W8fPUEee67Qf8ul6N/fs4H+/Xp/Hrsup3bofjXOc//mto8XHG19VPbgfCdf2n07ljfD3Hf/zX1OLzwpfbwZ8cD3j68+n+7suU3r79fB8k/Md/zeX59PGQ9ztP4k+Oh3PKvH0+/Md/zeb+6vp5cjvUh9/H+e7zKZ+v9z9Ps5/kc5z/+K+x8eR28IV1nzmP5HKa//ivOf13eK2zr4e8eZsbgl7r/fv6fP2jnPh92qe+/c9c5D/+a1D3+7me+sIno5TTe+J4nxP/8V+TeU59OzS+r/fK6UOe6uew5ceHffk8bx/P9de5/Md/DWv9PKzv65PrmVye8x//VaP4taC6/VB6qefj/Nf51R/9+LQ+crmcy2v+478mF4/iGzz7Avo8cpzX/Md/TW3+PPD06eb7tH4f5+3bn78PVP35dD/4+Vze8R//Na758+kv8SjnBpxf8x//NaHn8Rxfeu/jaR85HnTnenhbVgGfLif9Ps1//Pe/DKzP36xrHVf7yfEw/pxf/Pfwn/9nAa6O/vv46/f1ryenDc7pUE5/733u+Y//Gld8nvLq8oG6ff3vh/nrMf57+E9zWmeOL5yvZcV5bX3u28+Nj9+X96tvf15e/52cfvgP/zWghZ/jFUz+9e0HPidUuN7h2p/r9MqPi/8e/tOQ9Pt4fl8v33V8NeDj8mWIT8tTvRwO/Pfwn0bH08cbz+N8HXI+J/iP/+5o+QI='];
+        function register(){
+          const w=innerWidth,h=innerHeight,m=w<=h;
+          const width=m?1344:2240,height=m?2496:1280,active=m?2336:1080;
+          const scale=Math.min(Math.max(h/active,w/width),1.066*h/active,3.2*w/active);
+          veil.style.setProperty('--dark','url(data:image/webp;base64,'+gates[+m]+')');
+          veil.style.setProperty('--gate',width*scale+'px '+height*scale+'px');
+          veil.style.setProperty('--y',(.46*h-scale*(.46*active+(height-active)*(m?.684:.66)))+'px');
+        }
+        register();window.addEventListener('resize',register);
+        window.clearPrelude=()=>{
+          window.removeEventListener('resize',register);veil.remove();delete window.clearPrelude;
+        };
+      }else veil.remove();
+    }
+  </script>
+  <svg width="0" height="0" aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5.5 4q0-1 1-1h11q1 0 1 1v17L12 16.7 5.5 21Z"/></symbol>
+    <symbol id="bookmarks" viewBox="0 0 24 24"><path d="M4 7h12v15l-6-4-6 4zM8 3h12v14"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1m-11.2 11.2-2.1 2.1"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9.3 9.3 0 1 1 10.8 3a7.66 7.66 0 0 0 10.2 10Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.8 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.2 5 7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m7 5 12 7-12 7Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8.5 5v14m7-14v14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M2 7h5m3 0h12M2 17h12m3 0h5M8 4v6m8 4v6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><path d="M9 15a5 5 0 0 0 7.1 0l4-4A5 5 0 0 0 13 4l-2 2m4 3a5 5 0 0 0-7.1 0l-4 4A5 5 0 0 0 11 20l2-2"/></symbol>
+    <symbol id="tiles" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M3 5h1m-1 7h1m-1 7h1M8 5h13M8 12h13M8 19h13"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 7v12q0 2 2 2h12"/></symbol>
+    <symbol id="center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="1"/></symbol>
+  </svg>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <header class="mast">
+    <a class="identity" href="#hall" aria-label="MTAK 物件图鉴 · 返回展厅"><span class="logo"></span></a>
+    <nav aria-label="浏览方式">
+      <a href="#hall">展厅</a><a href="#roam">漫游</a><a href="#index">图录</a>
+    </nav>
+    <div class="utilities">
+      <button type="button" id="audio" aria-pressed="false" aria-label="开启音效"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <button type="button" id="theme" aria-label="切换至日间模式"><svg><use href="#sun"/></svg></button>
+      <a href="#saved" aria-label="我的收藏" id="collection"><svg><use href="#bookmarks"/></svg><span hidden></span></a>
+      <button type="button" id="find" aria-label="搜索作品"><svg><use href="#search"/></svg></button>
+      <button type="button" id="menu" aria-label="图鉴菜单" aria-controls="account" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+    <div id="account" hidden>
+      <div class="person"><span id="user-name">MTAK</span><a id="session" href="https://mtak-object-archive.master-z.chatgpt.site/#saved" target="_blank" rel="noopener noreferrer">云端收藏 ↗</a></div>
+      <a href="#saved"><svg><use href="#bookmark"/></svg>本机收藏<span id="total"></span></a>
+      <a href="./?intro=1" id="watch-intro"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6.5l8 5.5-8 5.5z"/><circle cx="12" cy="12" r="10"/></svg>重播开场</a>
+      <a href="https://mtak-object-archive.master-z.chatgpt.site/" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6m-9 3 9-9M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></svg>访问 MTAK 主站</a>
+    </div>
+  </header>
+  <main id="room" aria-label="图鉴展厅">
+    <div class="boot" role="status">正在整理作品…</div>
+    <noscript><div class="empty">请启用 JavaScript 后刷新页面以浏览图鉴。</div></noscript>
+  </main>
+  <div id="archive-options" role="listbox" aria-label="作品系列" hidden></div>
+  <div id="archive-shield" aria-hidden="true"></div>
+  <dialog id="picker" aria-label="作品查找"></dialog>
+  <dialog id="dossier" aria-label="作品档案"></dialog>
+  <dialog id="lightbox" aria-label="放大看图"></dialog>
+  <dialog id="cinema" aria-label="作品放映室"></dialog>
+  <dialog id="pigments" aria-label="以色寻物"></dialog>
+  <div id="message" role="status" aria-live="polite"></div>
+  <script>
+    // A slow stylesheet or catalogue must not discard the requested opening.
+    // Offer recovery only on an actual module load error.
+    window.mtakBootFailure=()=>{
+      window.clearPrelude?.();
+      delete document.documentElement.dataset.entrance;
+      delete document.documentElement.dataset.loadState;
+      document.body.dataset.styled='1';
+      const boot=document.querySelector('#room .boot');
+      if(!boot)return;
+      const retry=document.createElement('button');
+      retry.type='button';retry.className='pill';retry.textContent='重新打开图鉴';
+      retry.onclick=()=>location.reload();boot.replaceChildren(retry);
+    };
+  </script>
+  <script type="module" src="./app.js" onerror="window.mtakBootFailure()"></script>
+</body>
+</html>
